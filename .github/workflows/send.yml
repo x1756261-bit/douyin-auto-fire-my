@@ -6,11 +6,9 @@ on:
       dry_run:
         description: Only verify login and friends without sending
         type: boolean
-        default: false
-  # 使用 GitHub Actions 的日程时把下面三行注释删掉；用外部 cron 不用管
-  # schedule:
-  #   - cron: "0 0 * * *"
-  #     timezone: "Asia/Shanghai"
+        default: true
+  schedule:
+    - cron: "30 0 * * *" # 北京时间每天 08:30 (UTC+8)
 
 concurrency:
   group: douyin-daily-sender
@@ -112,15 +110,9 @@ jobs:
       - name: Run
         shell: bash
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.dry_run }}" == "true" ]]; then
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.dry_run }}" == "true" ]] || [[ "${{ github.event_name }}" == "schedule" && "${{ vars.ENABLE_AUTO_SEND }}" != "true" ]]; then
             python run.py --dry-run
           else
             python run.py
           fi
-      - name: Upload diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: douyin-failure-${{ github.run_id }}
-          path: artifacts/
-          retention-days: 3
+      # Do not upload private message screenshots or traces from this public repository.
